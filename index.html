@@ -1,0 +1,1223 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>TAX Dashboard – MercadoLibre Uruguay</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --dru:#FFE600;--dru-dk:#B8A000;
+    --mpu:#009EE3;--mpu-dk:#0073A8;
+    --bg:#F5F5F5;--card:#FFFFFF;
+    --text:#1A1A1A;--text2:#666666;
+    --border:#E0E0E0;--radius:10px;
+    --shadow:0 2px 8px rgba(0,0,0,.08);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:14px}
+  .header{background:#1A1A1A;padding:14px 28px;display:flex;align-items:center;gap:16px}
+  .header-divider{width:1px;height:28px;background:#444}
+  .header-title{color:#fff;font-size:18px;font-weight:700;letter-spacing:.5px}
+  .header-badge{margin-left:auto;background:var(--dru);color:#1A1A1A;font-size:11px;font-weight:800;padding:4px 10px;border-radius:20px;letter-spacing:1px;text-transform:uppercase}
+  .filters{background:#fff;padding:12px 28px;display:flex;gap:16px;flex-wrap:wrap;align-items:center;border-bottom:1px solid var(--border);box-shadow:var(--shadow)}
+  .filter-group{display:flex;flex-direction:column;gap:3px}
+  .filter-group label{font-size:10px;font-weight:700;text-transform:uppercase;color:var(--text2);letter-spacing:.8px}
+  .filter-group select{padding:6px 10px;border:1px solid var(--border);border-radius:6px;font-size:13px;color:var(--text);background:#fff;cursor:pointer;outline:none}
+  .filter-group select:focus{border-color:var(--mpu)}
+  .main{padding:20px 28px;display:flex;flex-direction:column;gap:20px}
+  .section-title{font-size:13px;font-weight:700;text-transform:uppercase;color:var(--text2);letter-spacing:.8px;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+  .section-title::after{content:'';flex:1;height:1px;background:var(--border)}
+  .kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  .card{background:var(--card);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow);border-left:4px solid var(--border)}
+  .card.dru{border-left-color:var(--dru)}
+  .card.mpu{border-left-color:var(--mpu)}
+  .card-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px}
+  .card-label{font-size:11px;font-weight:700;text-transform:uppercase;color:var(--text2);letter-spacing:.6px}
+  .entity-tag{font-size:10px;font-weight:800;padding:2px 8px;border-radius:12px;letter-spacing:.8px;text-transform:uppercase}
+  .entity-tag.dru{background:var(--dru);color:#1A1A1A}
+  .entity-tag.mpu{background:var(--mpu);color:#fff}
+  .card-amount{font-size:24px;font-weight:800;color:var(--text);line-height:1;margin-bottom:4px}
+  .card-unit{font-size:11px;color:var(--text2);font-weight:500}
+  .card-row{display:flex;justify-content:space-between;align-items:center;margin-top:8px;padding-top:8px;border-top:1px solid var(--border);font-size:12px;color:var(--text2)}
+  .card-row .val{font-weight:700;color:var(--text)}
+  .badge{display:inline-block;padding:2px 7px;border-radius:10px;font-size:10px;font-weight:800}
+  .badge.up{background:#FFF3CD;color:#856404}
+  .badge.dn{background:#D1ECF1;color:#0C5460}
+  .badge.neu{background:#E9ECEF;color:#495057}
+  .chart-grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .chart-grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+  .chart-card{background:var(--card);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)}
+  .chart-title{font-size:13px;font-weight:700;color:var(--text);margin-bottom:14px}
+  .chart-subtitle{font-size:11px;color:var(--text2);font-weight:400;margin-left:6px}
+  .chart-wrap{position:relative;height:220px}
+  .chart-wrap-lg{position:relative;height:260px}
+  .pill{display:inline-block;padding:2px 8px;border-radius:12px;font-size:11px;font-weight:700}
+  .pill.alert{background:#FFF3CD;color:#856404}
+  .pill.pos{background:#D4EDDA;color:#155724}
+  .pill.neu{background:#E9ECEF;color:#495057}
+  table.data-table{width:100%;border-collapse:collapse;font-size:12px}
+  table.data-table th{background:#F8F9FA;color:var(--text2);font-weight:700;text-transform:uppercase;font-size:10px;letter-spacing:.6px;padding:8px 10px;border-bottom:2px solid var(--border);text-align:right}
+  table.data-table th:first-child{text-align:left}
+  table.data-table td{padding:7px 10px;border-bottom:1px solid var(--border);text-align:right}
+  table.data-table td:first-child{text-align:left;font-weight:600}
+  table.data-table tr:last-child td{border-bottom:none;font-weight:700;background:#FAFAFA}
+  tbody tr.sh-dru td{background:var(--dru)!important;color:#1A1A1A;font-weight:700}
+  tbody tr.sh-mpu td{background:var(--mpu)!important;color:#fff;font-weight:700}
+  table.data-table td.neg{color:#C0392B}
+  table.data-table td.pos-val{color:#27AE60}
+  .consol-wrap{overflow-x:auto}
+  table.consol{width:100%;border-collapse:collapse;font-size:12px;min-width:700px}
+  table.consol th{padding:8px 10px;background:#1A1A1A;color:#fff;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;text-align:right;white-space:nowrap}
+  table.consol th:first-child{text-align:left;min-width:140px}
+  table.consol td{padding:7px 10px;border-bottom:1px solid var(--border);text-align:right;color:var(--text)}
+  table.consol td:first-child{text-align:left;font-weight:600}
+  table.consol tr.group-header td{background:#F0F0F0;font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--text2);border-top:2px solid var(--border)}
+  table.consol tr.sub td{color:var(--text2);font-size:11px}
+  table.consol tr.total-row td{font-weight:800;border-top:2px solid var(--border);background:#FAFAFA}
+  table.consol .pct{font-size:10px;color:var(--text2);font-weight:400}
+  table.consol .up-val{color:#856404}
+  table.consol .dn-val{color:#27AE60}
+  .static-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  table.st{width:100%;border-collapse:collapse;font-size:12px}
+  table.st th{background:#F8F9FA;color:var(--text2);font-weight:700;text-transform:uppercase;font-size:10px;letter-spacing:.5px;padding:7px 10px;border-bottom:2px solid var(--border);text-align:right}
+  table.st th:first-child{text-align:left}
+  table.st td{padding:6px 10px;border-bottom:1px solid #F0F0F0;text-align:right}
+  table.st td:first-child{text-align:left}
+  table.st tr.st-sub{background:#FAFAFA;font-size:11px;color:var(--text2)}
+  table.st tr.st-total td{font-weight:800;background:#F0F0F0;border-top:2px solid var(--border)}
+  table.st tr.st-imp td{font-weight:800;color:#fff}
+  table.st tr.st-imp.dru td{background:var(--dru-dk);color:#fff}
+  table.st tr.st-imp.mpu td{background:var(--mpu-dk)}
+  table.st td.neg-val{color:#C0392B}
+  table.st td.pos-val{color:#27AE60}
+  .note{font-size:10px;color:var(--text2);padding:8px 0;font-style:italic}
+  .comp-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  table.comp-table{width:100%;border-collapse:collapse;font-size:12px}
+  table.comp-table th{background:#1A1A1A;color:#fff;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;padding:7px 10px;text-align:right;white-space:nowrap}
+  table.comp-table th:first-child{text-align:left}
+  table.comp-table td{padding:6px 10px;border-bottom:1px solid var(--border);text-align:right;font-size:12px}
+  table.comp-table td:first-child{text-align:left;font-weight:600}
+  table.comp-table tr.ct-dru td{background:#FFFDE7}
+  table.comp-table tr.ct-mpu td{background:#E3F2FD}
+  table.comp-table tr.ct-total td{font-weight:800;background:#F5F5F5;border-top:2px solid var(--border)}
+  table.comp-table td.diff-pos{color:#856404;font-weight:700}
+  table.comp-table td.diff-neg{color:#27AE60;font-weight:700}
+  table.comp-table td.diff-neu{color:var(--text2)}
+  .comp-badge{font-size:10px;font-weight:800;padding:2px 6px;border-radius:8px}
+  .comp-badge.up{background:#FFF3CD;color:#856404}
+  .comp-badge.dn{background:#D4EDDA;color:#155724}
+  .liq-controls{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+  .liq-controls .filter-group select{font-size:12px;padding:5px 9px}
+  .liq-wrap{overflow-x:auto}
+  table.liq{width:100%;border-collapse:collapse;font-size:12px;min-width:500px}
+  table.liq th{padding:7px 10px;color:var(--text2);font-weight:700;text-transform:uppercase;font-size:10px;letter-spacing:.5px;border-bottom:2px solid var(--border);text-align:right;white-space:nowrap}
+  table.liq th:first-child{text-align:left;min-width:200px}
+  table.liq td{padding:6px 10px;border-bottom:1px solid #F5F5F5;text-align:right;font-size:12px}
+  table.liq td:first-child{text-align:left}
+  table.liq tr.liq-subtotal td{background:#F0F0F0;font-weight:700;border-top:1px solid #CCC}
+  table.liq tr.liq-total td{background:#1A1A1A;color:#fff;font-weight:800;font-size:13px}
+  table.liq tr.liq-imp-dru td{background:var(--dru);color:#1A1A1A;font-weight:800;font-size:13px}
+  table.liq tr.liq-imp-mpu td{background:var(--mpu);color:#fff;font-weight:800;font-size:13px}
+  table.liq td.liq-neg{color:#C0392B}
+  table.liq td.liq-pos{color:#27AE60}
+  table.liq td.liq-na{color:#999;font-style:italic;font-size:11px}
+  .liq-section-header{background:#2C2C2C;color:#fff;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;padding:5px 10px}
+  .liq-badge-dru{display:inline-block;background:var(--dru);color:#1A1A1A;font-size:10px;font-weight:800;padding:2px 8px;border-radius:10px;margin-right:6px}
+  .liq-badge-mpu{display:inline-block;background:var(--mpu);color:#fff;font-size:10px;font-weight:800;padding:2px 8px;border-radius:10px;margin-right:6px}
+  @media(max-width:900px){
+    .kpi-grid{grid-template-columns:repeat(2,1fr)}
+    .chart-grid-2,.comp-grid{grid-template-columns:1fr}
+    .static-grid{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<header class="header">
+  <svg height="32" viewBox="0 0 120 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M20 8C12.3 8 6 14.3 6 22s6.3 14 14 14 14-6.3 14-14S27.7 8 20 8zm0 24c-5.5 0-10-4.5-10-10S14.5 12 20 12s10 4.5 10 10-4.5 10-10 10z" fill="#FFE600"/>
+    <text x="42" y="23" font-family="Arial" font-size="14" font-weight="800" fill="white">MercadoLibre</text>
+  </svg>
+  <div class="header-divider"></div>
+  <div style="display:flex;flex-direction:column;gap:2px"><div class="header-title">TAX Dashboard · MLU</div><div style="color:#888;font-size:11px;font-weight:400;letter-spacing:.3px">DJs Anuales &amp; Estimaciones Trimestrales</div></div>
+  <span class="header-badge">&#9889; Proyecto Optimus</span>
+</header>
+<div class="filters">
+  <div class="filter-group">
+    <label>Sociedad</label>
+    <select id="sel-entity" onchange="applyFilters()">
+      <option value="Ambas" selected>DRU + MPU</option>
+      <option value="DRU">DRU (e-commerce)</option>
+      <option value="MPU">MPU (fintech)</option>
+    </select>
+  </div>
+  <div class="filter-group">
+    <label>Per&#237;odo</label>
+    <select id="sel-period" onchange="applyFilters()">
+      <option value="FY2025" selected>FY 2025 (DJ Anual)</option>
+      <option value="FY2024">FY 2024 (DJ Anual)</option>
+    </select>
+  </div>
+  <div class="filter-group">
+    <label>Moneda</label>
+    <select id="sel-moneda" onchange="applyFilters()">
+      <option value="USD" selected>USD</option>
+      <option value="UYU">UYU</option>
+    </select>
+  </div>
+  <div class="filter-group">
+    <label>Tipo</label>
+    <select id="sel-vista" onchange="setTipoFromSelect()">
+      <option value="DJ" selected>DJ Anual</option>
+      <option value="EST">Estimaci&#243;n Trim.</option>
+    </select>
+  </div>
+  <div style="margin-left:auto;font-size:11px;color:var(--text2)">
+    Datos al <strong>31.12.2025</strong> &middot; TC &#250;nico: <strong>40,209</strong>
+  </div>
+</div>
+<div class="main">
+  <div>
+    <div class="section-title" id="kpi-section-title">Resumen Ejecutivo</div>
+    <div class="kpi-grid" id="kpi-grid"></div>
+  </div>
+  <div class="chart-grid-2">
+    <div class="chart-card">
+      <div class="chart-title">Evoluci&#243;n Impuestos <span class="chart-subtitle">FY2024 &rarr; FY2025</span></div>
+      <div class="chart-wrap-lg"><canvas id="chart-evol"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Composici&#243;n por Entidad <span class="chart-subtitle">Per&#237;odo seleccionado</span></div>
+      <div class="chart-wrap-lg"><canvas id="chart-comp"></canvas></div>
+    </div>
+  </div>
+  <div class="chart-grid-2">
+    <div class="chart-card">
+      <div class="chart-title">Impuesto vs. Anticipos <span class="chart-subtitle">Per&#237;odo seleccionado</span></div>
+      <div class="chart-wrap"><canvas id="chart-ant"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">DJ vs. Estimaci&#243;n Q4 <span class="chart-subtitle">FY 2025 &middot; M USD</span></div>
+      <div class="chart-wrap"><canvas id="chart-djp"></canvas></div>
+    </div>
+  </div>
+  <div>
+    <div class="section-title">Tabla Consolidada de Impuestos</div>
+    <div class="consol-wrap">
+      <table class="consol" id="tabla-consol"></table>
+    </div>
+  </div>
+  <div>
+    <div class="section-title">Comparaciones Clave</div>
+    <div id="comp-dj-section">
+      <div class="comp-grid">
+        <div class="chart-card">
+          <div class="chart-title">DJ Anual FY25 vs FY24 <span class="chart-subtitle" id="comp1-unit"></span></div>
+          <table class="comp-table" id="comp-1"></table>
+          <p class="note">Variaci&#243;n interanual &middot; TC &#250;nico 40,209 para todos los per&#237;odos</p>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">DJ FY25 vs Estimaci&#243;n Q4 (31.12.25) <span class="chart-subtitle" id="comp2-unit"></span></div>
+          <table class="comp-table" id="comp-2"></table>
+          <p class="note">Desv&#237;o DJ anual vs. provisi&#243;n al cierre Q4</p>
+        </div>
+      </div>
+    </div>
+    <div id="comp-est-section" style="display:none">
+      <div class="comp-grid">
+        <div class="chart-card">
+          <div class="chart-title">Estimaci&#243;n Q3 vs Q2 <span class="chart-subtitle" id="comp3-unit"></span></div>
+          <table class="comp-table" id="comp-3"></table>
+          <p class="note">Evoluci&#243;n estimaciones provisorias &mdash; cierres 31.08 vs. 31.05</p>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">Estimaci&#243;n Q4 vs Q3 <span class="chart-subtitle" id="comp4-unit"></span></div>
+          <table class="comp-table" id="comp-4"></table>
+          <p class="note">Evoluci&#243;n estimaciones provisorias &mdash; cierres 31.12 vs. 31.08</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="chart-grid-3">
+    <div class="chart-card">
+      <div class="chart-title">Ingresos DRU <span class="chart-subtitle">Gravados vs. RNG (M USD)</span></div>
+      <div class="chart-wrap"><canvas id="chart-ing"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Activo Gravado &ndash; DRU <span class="chart-subtitle">Composici&#243;n IP</span></div>
+      <div class="chart-wrap"><canvas id="chart-patdru"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Activo Gravado &ndash; MPU <span class="chart-subtitle">Composici&#243;n IP</span></div>
+      <div class="chart-wrap"><canvas id="chart-patmpu"></canvas></div>
+    </div>
+  </div>
+  <div>
+    <div class="section-title">Detalle Activo Gravado &ndash; Impuesto al Patrimonio (IP) &middot; FY 2025</div>
+    <div class="static-grid">
+      <div class="chart-card">
+        <div class="chart-title">DRU &middot; Tasa IP 1,5%</div>
+        <table class="st"><thead><tr><th style="text-align:left">Rubro</th><th id="th-ag-dru">M UYU</th></tr></thead>
+        <tbody id="tbody-ag-dru"></tbody></table>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">MPU &middot; Tasa IP 2,8%</div>
+        <table class="st"><thead><tr><th style="text-align:left">Rubro</th><th id="th-ag-mpu">M UYU</th></tr></thead>
+        <tbody id="tbody-ag-mpu"></tbody></table>
+      </div>
+    </div>
+  </div>
+  <div>
+    <div class="section-title">Liquidaci&#243;n IRAE &ndash; Resumen de Ajustes a Resultados</div>
+    <div class="chart-card">
+      <div class="liq-controls">
+        <div class="filter-group">
+          <label>Per&#237;odo</label>
+          <select id="liq-irae-period" onchange="renderLiqIRAE()">
+            <option value="DJ_FY2025">DJ Anual FY2025</option>
+            <option value="DJ_FY2024">DJ Anual FY2024</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label>Entidad</label>
+          <select id="liq-irae-entity" onchange="renderLiqIRAE()">
+            <option value="DRU">DRU (e-commerce)</option>
+            <option value="MPU">MPU (fintech)</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label>Moneda</label>
+          <select id="liq-irae-moneda" onchange="renderLiqIRAE()">
+            <option value="UYU">UYU</option>
+            <option value="USD">USD</option>
+          </select>
+        </div>
+      </div>
+      <div class="liq-wrap">
+        <table class="liq" id="tabla-liq-irae"></table>
+      </div>
+      <p class="note" id="liq-irae-note">Montos netos (Col. Adici&#243;n &minus; Col. Deducci&#243;n) &middot; TC: 40,209 &middot; Fuente: ResumenG DJ presentada ante DGI</p>
+    </div>
+  </div>
+  <div>
+    <div class="section-title">Liquidaci&#243;n IP &ndash; Resumen de Ajustes al Patrimonio</div>
+    <div class="chart-card">
+      <div class="liq-controls">
+        <div class="filter-group">
+          <label>Per&#237;odo</label>
+          <select id="liq-ip-period" onchange="renderLiqIP()">
+            <option value="DJ_FY2025">DJ Anual FY2025</option>
+            <option value="DJ_FY2024">DJ Anual FY2024</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label>Entidad</label>
+          <select id="liq-ip-entity" onchange="renderLiqIP()">
+            <option value="DRU">DRU (e-commerce)</option>
+            <option value="MPU">MPU (fintech)</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label>Moneda</label>
+          <select id="liq-ip-moneda" onchange="renderLiqIP()">
+            <option value="UYU">UYU</option>
+            <option value="USD">USD</option>
+          </select>
+        </div>
+      </div>
+      <div class="liq-wrap">
+        <table class="liq" id="tabla-liq-ip"></table>
+      </div>
+      <p class="note" id="liq-ip-note">Montos netos &middot; TC: 40,209 &middot; DRU: IP 1,5% s/ Activo Gravado &middot; MPU: IP 2,8% s/ Patrimonio Gravado &middot; Fuente: ResumenG DJ presentada ante DGI</p>
+    </div>
+  </div>
+  <div>
+    <div class="section-title">Principales Ajustes al Resultado Fiscal &middot; IRAE FY 2025</div>
+    <div class="chart-card">
+      <table class="st"><thead><tr><th style="text-align:left">Ajuste</th><th id="th-aj-dru">DRU (M USD)</th><th id="th-aj-mpu">MPU (M USD)</th></tr></thead>
+      <tbody id="tbody-ajustes"></tbody></table>
+      <p class="note">M USD &middot; TC: 40,209 | GND = Gastos No Deducibles &middot; RNG = Rentas No Gravadas &middot; GARNG = Gastos Asociados a RNG</p>
+    </div>
+  </div>
+  <div>
+    <div class="section-title">Detalle Patrimonio Gravado &middot; DRU FY 2025</div>
+    <div class="chart-card">
+      <table class="st"><thead><tr><th style="text-align:left">Rubro</th><th id="th-det-dru">M UYU</th></tr></thead>
+      <tbody id="tbody-det-dru"></tbody>
+    </div>
+  </div>
+  <div>
+    <div class="section-title">Detalle Patrimonio Gravado &middot; MPU FY 2025</div>
+    <div class="chart-card">
+      <table class="st"><thead><tr><th style="text-align:left">Rubro</th><th id="th-det-mpu">M UYU</th></tr></thead>
+      <tbody id="tbody-det-mpu"></tbody>
+      <p class="note">Fuente: DJs anuales IRAE e IP FY2025 presentadas ante DGI &middot; Papeles de trabajo equipo Tax MLU</p>
+    </div>
+  </div>
+</div>
+<script>
+const TC = 40.209;
+const DB = {
+  FY2025: {
+    DRU: {
+      tc:40.209,
+      irae_uyu:342003661,    ant_irae_uyu:-302157248,
+      ip_uyu:52753648,       ant_ip_uyu:-55274376,
+      irae_usd:8505650,      ant_irae_usd:-7514667,
+      ip_usd:1311986,        ant_ip_usd:-1374677,
+      saldo_irae_uyu:39846413,  saldo_irae_usd:990982,
+      saldo_ip_uyu:-2520728,    saldo_ip_usd:-62691,
+      ig_usd:112.72, rng_usd:197.78,
+      activo_gravado_uyu:3516909.87
+    },
+    MPU: {
+      tc:40.209,
+      irae_uyu:143017871,    ant_irae_uyu:-164914398,
+      ip_uyu:26206842,       ant_ip_uyu:-22812190,
+      irae_usd:3556862,      ant_irae_usd:-4101430,
+      ip_usd:651766,         ant_ip_usd:-567340,
+      saldo_irae_uyu:-21896527, saldo_irae_usd:-544568,
+      saldo_ip_uyu:3394652,     saldo_ip_usd:84425,
+      activo_gravado_uyu:8592247.77
+    }
+  },
+  FY2024: {
+    DRU: {
+      tc:40.209,
+      irae_uyu:243445323,    ant_irae_uyu:-225559548,
+      ip_uyu:48523097,       ant_ip_uyu:-14745132,
+      irae_usd:6054037,      ant_irae_usd:-5612168,
+      ip_usd:1207256,        ant_ip_usd:-366726,
+      saldo_irae_uyu:17885775,  saldo_irae_usd:444826,
+      saldo_ip_uyu:33777965,    saldo_ip_usd:840086,
+      ig_usd:77.32, rng_usd:156.35,
+      activo_gravado_uyu:3234873.1
+    },
+    MPU: {
+      tc:40.209,
+      irae_uyu:140902321,    ant_irae_uyu:-118894391,
+      ip_uyu:18978779,       ant_ip_uyu:-9678310,
+      irae_usd:3505235,      ant_irae_usd:-2957512,
+      ip_usd:472238,         ant_ip_usd:-240723,
+      saldo_irae_uyu:22007930,  saldo_irae_usd:547574,
+      saldo_ip_uyu:9300469,     saldo_ip_usd:231400,
+      activo_gravado_uyu:677813.524
+    }
+  }
+};
+const EST = {
+  Q2: {
+    DRU: { irae_uyu:56380226, ip_uyu:24371856,
+           irae_usd:Math.round(56380226/40.209), ip_usd:Math.round(24371856/40.209) },
+    MPU: { irae_uyu:49656616, ip_uyu:22044068,
+           irae_usd:Math.round(49656616/40.209), ip_usd:Math.round(22044068/40.209) }
+  },
+  Q3: {
+    DRU: { irae_uyu:97307786, ip_uyu:47544536,
+           irae_usd:Math.round(97307786/40.209), ip_usd:Math.round(47544536/40.209) },
+    MPU: { irae_uyu:91870542, ip_uyu:24349703,
+           irae_usd:Math.round(91870542/40.209), ip_usd:Math.round(24349703/40.209) }
+  },
+  Q4: {
+    DRU: { irae_uyu:198775585, ip_uyu:47544536,
+           irae_usd:Math.round(198775585/40.209), ip_usd:Math.round(47544536/40.209) },
+    MPU: { irae_uyu:142938045, ip_uyu:26226681,
+           irae_usd:Math.round(142938045/40.209), ip_usd:Math.round(26226681/40.209) }
+  }
+};
+const STATIC = {
+  TC: 40.209,
+  djprovi: [
+    { label:'IRAE - DRU', dj_usd:8.506, provi_usd:4.944 },
+    { label:'IP - DRU',   dj_usd:1.312, provi_usd:1.182 },
+    { label:'IRAE - MPU', dj_usd:3.557, provi_usd:3.555 },
+    { label:'IP - MPU',   dj_usd:0.652, provi_usd:0.652 },
+  ],
+  ag_dru: [
+    ['Efectivo y equivalentes de efectivo', 2682.7, false, false],
+    ['Creditos por ventas y otras cuentas por cobrar', 189.3, false, false],
+    ['Creditos con entidades relacionadas', 2768.5, false, false],
+    ['Otros activos corrientes', 157.1, false, false],
+    ['Propiedades, planta y equipo (fiscal)', 176.1, false, false],
+    ['Activos intangibles y Valor Llave (fiscal)', 652.9, false, false],
+    ['Total Activo Fiscal', 6626.6, true, false],
+    ['(-) Activos en el exterior', 3108.3, false, true],
+    ['(-) Activos exentos gravados por pasivo', 1.5, false, true],
+    ['ACTIVO GRAVADO - Base IP 1,5%', 3516.9, true, false],
+  ],
+  ag_mpu: [
+    ['Efectivo y equivalentes de efectivo', 498.5, false, false],
+    ['Deudores comerciales (valor fiscal)', 8047.6, false, false],
+    ['Otras cuentas por cobrar', 7.1, false, false],
+    ['Propiedades, planta y equipo (fiscal)', 11.5, false, false],
+    ['Intangibles', 20.0, false, false],
+    ['Inversiones Financieras (valor fiscal)', 1435.9, false, false],
+    ['Otros activos no financieros', 1.3, false, false],
+    ['Exceso de anticipos de impuestos', 6.1, false, false],
+    ['Total Activo Fiscal', 10028.3, true, false],
+    ['(-) Activos en el exterior', 238.1, false, true],
+    ['(-) Activos no computables (exentos)', 1197.7, false, true],
+    ['ACTIVO GRAVADO', 8592.2, true, false],
+    ['(-) Pasivo Computable', 7656.3, false, true],
+    ['PATRIMONIO GRAVADO - Base IP 2,8%', 935.96, true, false],
+  ],
+  ajustes_irae: [
+    ['Resultado Fiscal Ajustado (Res. contable + ajustes)', 73.5, 16.9],
+    ['(+) Gastos asociados a RNG (GARNG)', 156.1, 1.0],
+    ['(+) Rentas ext. nuevas (Ley 20.095)', 3.4, 0.0],
+    ['(-) Rentas No Gravadas (RNG)', -199.0, -1.3],
+    ['(-) Otros (prom. empleo, diferencias, etc.)', 0.0, -0.4],
+    ['RESULTADO FISCAL (Renta Neta Gravada)', 34.0, 14.2],
+    ['IRAE 25%', 8.51, 3.56],
+  ],
+  det_dru: [
+    ['COMPOSICION ACTIVO FISCAL', null, 'S'],
+    ['Efectivo y equivalentes', 2682.7, 'A'],
+    ['Creditos por ventas (fiscal)', 189.3, 'A'],
+    ['Creditos entidades relacionadas', 2768.5, 'A'],
+    ['Otros activos', 157.1, 'A'],
+    ['PP&E (valor fiscal)', 176.1, 'A'],
+    ['Intangibles + Valor Llave (fiscal)', 652.9, 'A'],
+    ['TOTAL ACTIVO FISCAL', 6626.6, 'T'],
+    ['(-) Activos en el exterior', 3108.3, 'P'],
+    ['(-) Activos exentos por pasivo', 1.5, 'P'],
+    ['ACTIVO GRAVADO (= Patrimonio Gravado)', 3516.9, 'T'],
+    ['RESUMEN IMPUESTO', null, 'S'],
+    ['Patrimonio contable FY2025', 3294.7, 'A'],
+    ['Ajustes fiscales netos al activo', 501.6, 'A'],
+    ['Activo Gravado Fiscal', 3516.9, 'T'],
+    ['Impuesto al Patrimonio 1,5%', 52.8, 'IP'],
+  ],
+  det_mpu: [
+    ['COMPOSICION ACTIVO FISCAL', null, 'S'],
+    ['Efectivo y equivalentes', 498.5, 'A'],
+    ['Deudores comerciales (fiscal)', 8047.6, 'A'],
+    ['Inversiones Financieras (fiscal)', 1435.9, 'A'],
+    ['Otras cuentas por cobrar', 7.1, 'A'],
+    ['PP&E (fiscal)', 11.5, 'A'],
+    ['Intangibles', 20.0, 'A'],
+    ['Otros activos + exceso anticipos', 7.4, 'A'],
+    ['TOTAL ACTIVO FISCAL', 10028.3, 'T'],
+    ['(-) Activos en el exterior', 238.1, 'P'],
+    ['(-) Activos no computables', 1197.7, 'P'],
+    ['ACTIVO GRAVADO', 8592.2, 'T'],
+    ['(-) Pasivo Computable', 7656.3, 'P'],
+    ['PATRIMONIO GRAVADO', 935.96, 'T'],
+    ['RESUMEN IMPUESTO', null, 'S'],
+    ['Patrimonio contable FY2025', 859.3, 'A'],
+    ['Ajustes fiscales netos al activo', 77.5, 'A'],
+    ['Activo Gravado Fiscal', 8592.2, 'T'],
+    ['(-) Pasivo Computable', 7656.3, 'P'],
+    ['Patrimonio Gravado (base IP)', 935.96, 'T'],
+    ['Impuesto al Patrimonio 2,8%', 26.2, 'IP'],
+  ],
+};
+const LIQ_IRAE_DATA = {
+  DRU: {
+    FY2025: [
+      { label:'Resultado Contable', val:1004849199, tipo:'data' },
+      { label:'Deudores Incobrables', val:7838085, tipo:'data' },
+      { label:'Impuesto Diferido', val:-8995769, tipo:'data' },
+      { label:'Bienes de Uso', val:687823, tipo:'data' },
+      { label:'Resultado por Venta de Bienes de Uso', val:-319105, tipo:'data' },
+      { label:'Provision de Impuestos', val:435126002, tipo:'data' },
+      { label:'Provisiones Ratably', val:6873039, tipo:'data' },
+      { label:'Provision Proteccion Clientes', val:395882, tipo:'data' },
+      { label:'Provision bonos', val:20093012, tipo:'data' },
+      { label:'Otras Provisiones', val:-500, tipo:'data' },
+      { label:'Provision desmantelamiento', val:-1012096, tipo:'data' },
+      { label:'Bonos IFRS', val:40592561, tipo:'data' },
+      { label:'Gastos no admitidos', val:1366596138, tipo:'data' },
+      { label:'Gastos exterior deducibles proporcionalmente', val:46179999, tipo:'data' },
+      { label:'Arrendamientos con PF', val:13743983, tipo:'data' },
+      { label:'Intereses fictos', val:31432070, tipo:'data' },
+      { label:'Promocion del empleo', val:-2754101, tipo:'data' },
+      { label:'Sub-Total (antes RNG/GARNG)', val:2961326221, tipo:'subtotal' },
+      { label:'(-) Rentas No Gravadas (RNG)', val:-7866342974, tipo:'data' },
+      { label:'(+) Gastos Asociados a RNG (GARNG)', val:6279597485, tipo:'data' },
+      { label:'Resultado Fiscal', val:1368014644, tipo:'subtotal' },
+      { label:'IRAE 25%', val:342003661, tipo:'imp' },
+    ],
+    FY2024: [
+      { label:'Resultado Contable', val:660468005, tipo:'data' },
+      { label:'Deudores Incobrables (neto)', val:193474, tipo:'data' },
+      { label:'Impuesto Diferido', val:-11046259, tipo:'data' },
+      { label:'Bienes de Uso', val:10130237, tipo:'data' },
+      { label:'Resultado por Venta de Bienes de Uso', val:-285572, tipo:'data' },
+      { label:'Provision de Impuestos', val:278463167, tipo:'data' },
+      { label:'Provision Proteccion Clientes', val:1308158, tipo:'data' },
+      { label:'Otras Provisiones', val:-162425, tipo:'data' },
+      { label:'Provision desmantelamiento', val:1349051, tipo:'data' },
+      { label:'Bonos IFRS', val:93198284, tipo:'data' },
+      { label:'Gastos no admitidos', val:1467114010, tipo:'data' },
+      { label:'Arrendamientos con PF', val:13251125, tipo:'data' },
+      { label:'Intereses fictos', val:12025297, tipo:'data' },
+      { label:'Promocion del empleo', val:-40730916, tipo:'data' },
+      { label:'(Provisiones Ratably, GARNG: N/D)', val:null, tipo:'data' },
+      { label:'Rentas No Gravadas (RNG)', val:-7006110220, tipo:'data' },
+      { label:'Resultado Fiscal', val:973781292, tipo:'subtotal' },
+      { label:'IRAE 25%', val:243445323, tipo:'imp' },
+    ]
+  },
+  MPU: {
+    FY2025: [
+      { label:'Resultado Contable', val:294914655, tipo:'data' },
+      { label:'Bienes de Uso', val:-4821780, tipo:'data' },
+      { label:'Amortizacion SW exonerado', val:231768, tipo:'data' },
+      { label:'Provision de Impuestos', val:181513393, tipo:'data' },
+      { label:'Impuesto Diferido', val:8121941, tipo:'data' },
+      { label:'Deudores Incobrables', val:-10104015, tipo:'data' },
+      { label:'Provisiones Ratably', val:-16174517, tipo:'data' },
+      { label:'Bonos IFRS', val:1722326, tipo:'data' },
+      { label:'Gastos exterior deducibles', val:2187645, tipo:'data' },
+      { label:'Intereses fictos', val:3737577, tipo:'data' },
+      { label:'Gastos no admitidos', val:144863727, tipo:'data' },
+      { label:'Valores Publicos / Inversiones (neto)', val:-5824015, tipo:'data' },
+      { label:'Promocion del empleo', val:-16503018, tipo:'data' },
+      { label:'Sub-Total (antes RNG/GARNG)', val:583864687, tipo:'subtotal' },
+      { label:'(-) Rentas No Gravadas (RNG)', val:-50292767, tipo:'data' },
+      { label:'(+) Gastos Asociados a RNG (GARNG)', val:37760644, tipo:'data' },
+      { label:'Resultado Fiscal', val:571332565, tipo:'subtotal' },
+      { label:'IRAE 25%', val:143017871, tipo:'imp' },
+    ],
+    FY2024: [
+      { label:'Resultado Contable', val:331790932, tipo:'data' },
+      { label:'Bienes de Uso', val:-2185955, tipo:'data' },
+      { label:'Amortizacion SW exonerado', val:256047, tipo:'data' },
+      { label:'Bajas de bienes de uso', val:-1583250, tipo:'data' },
+      { label:'Provision de Impuestos', val:148613602, tipo:'data' },
+      { label:'Impuesto Diferido', val:-12980951, tipo:'data' },
+      { label:'Deudores Incobrables', val:18048428, tipo:'data' },
+      { label:'Provisiones Ratably', val:28932659, tipo:'data' },
+      { label:'Bonos IFRS', val:-3981454, tipo:'data' },
+      { label:'Gastos exterior deducibles', val:2936465, tipo:'data' },
+      { label:'Intereses fictos', val:2856692, tipo:'data' },
+      { label:'Gastos no admitidos', val:128783855, tipo:'data' },
+      { label:'Valores Publicos', val:6779913, tipo:'data' },
+      { label:'Promocion del empleo', val:-1302037, tipo:'data' },
+      { label:'Sub-Total (antes RNG/GARNG)', val:646964945, tipo:'subtotal' },
+      { label:'(-) RNG y (+) GARNG: N/D', val:null, tipo:'data' },
+      { label:'Resultado Fiscal', val:563609284, tipo:'subtotal' },
+      { label:'IRAE 25%', val:140902321, tipo:'imp' },
+    ]
+  }
+};
+const LIQ_IP_DATA = {
+  DRU: {
+    FY2025: [
+      { label:'Activo Contable', val:6125025733, tipo:'data' },
+      { label:'(+) Reclasificaciones', val:266348390, tipo:'data' },
+      { label:'(+) Valor Llave', val:497372400, tipo:'data' },
+      { label:'(+) Prevision Deudores Incobrables', val:23442150, tipo:'data' },
+      { label:'(-) Anticipos de IRAE e IP', val:-316282585, tipo:'data' },
+      { label:'(-) Impuesto Diferido', val:-34294953, tipo:'data' },
+      { label:'(+) Bienes de uso (ajuste fiscal)', val:67212986, tipo:'data' },
+      { label:'(-) Provision desmantelamiento', val:-2184704, tipo:'data' },
+      { label:'Activo Fiscal', val:6626639417, tipo:'subtotal' },
+      { label:'(-) Activos en el exterior', val:-3108259217, tipo:'data' },
+      { label:'(-) Activos exentos gravados p/pasivo', val:-1470328, tipo:'data' },
+      { label:'Activo Gravado (= Patrimonio Gravado)', val:3516909872, tipo:'total' },
+      { label:'IP Tasa 1,5%', val:52753648, tipo:'imp' },
+    ],
+    FY2024: [
+      { label:'Activo Contable', val:4787628186, tipo:'data' },
+      { label:'Valor Llave (ajuste fiscal)', val:497372400, tipo:'data' },
+      { label:'Prevision Deudores Incobrables', val:16298626, tipo:'data' },
+      { label:'Impuesto Diferido', val:-25299184, tipo:'data' },
+      { label:'Bienes de uso (ajuste fiscal)', val:65197814, tipo:'data' },
+      { label:'Provisiones Ratably', val:24957882, tipo:'data' },
+      { label:'Reclasificaciones', val:-1669699, tipo:'data' },
+      { label:'Provision desmantelamiento', val:-1462257, tipo:'data' },
+      { label:'Activo Fiscal', val:5363023767, tipo:'subtotal' },
+      { label:'(-) Activos en el exterior', val:-1808901298, tipo:'data' },
+      { label:'(-) Activos exentos gravados por pasivo', val:-1891328, tipo:'data' },
+      { label:'Activo Gravado (neto)', val:3552231141, tipo:'subtotal' },
+      { label:'(-) Pasivo Computable (estimado)', val:-317358008, tipo:'data' },
+      { label:'Patrimonio Gravado (Base IP 1,5%)', val:3234873133, tipo:'total' },
+      { label:'IP Tasa 1,5%', val:48523097, tipo:'imp' },
+    ]
+  },
+  MPU: {
+    FY2025: [
+      { label:'Activo Contable', val:9955573701, tipo:'data' },
+      { label:'Reclasif. creditos fiscales', val:176266931, tipo:'data' },
+      { label:'(-) Cuentas LIF/Gastro (Compensacion)', val:-6350751, tipo:'data' },
+      { label:'(-) Anticipos de IRAE e IP', val:-169682964, tipo:'data' },
+      { label:'Exceso de Anticipos', val:5940569, tipo:'data' },
+      { label:'Bienes de uso (ajuste fiscal)', val:4496813, tipo:'data' },
+      { label:'(-) Impuesto Diferido', val:-21808044, tipo:'data' },
+      { label:'Prevision Deudores Incobrables', val:10297165, tipo:'data' },
+      { label:'Provisiones Ratably', val:72414673, tipo:'data' },
+      { label:'Valores Publicos / Inversiones', val:959081, tipo:'data' },
+      { label:'Activo Fiscal', val:10028107174, tipo:'subtotal' },
+      { label:'(-) Activos en el exterior', val:-238120709, tipo:'data' },
+      { label:'(-) Activos no computables (exentos)', val:-1197738695, tipo:'data' },
+      { label:'Activo Gravado', val:8592247770, tipo:'subtotal' },
+      { label:'(-) Pasivo Computable', val:-7656289110, tipo:'data' },
+      { label:'Patrimonio Gravado (Base IP 2,8%)', val:935958660, tipo:'total' },
+      { label:'IP Tasa 2,8%', val:26206842, tipo:'imp' },
+    ],
+    FY2024: [
+      { label:'Activo Contable', val:8279796349, tipo:'data' },
+      { label:'Reclasificaciones', val:767921169, tipo:'data' },
+      { label:'(-) Cuentas LIF/Gastro (Compensacion)', val:-269069, tipo:'data' },
+      { label:'(-) Anticipos de IRAE e IP', val:-103645592, tipo:'data' },
+      { label:'Bienes de uso (ajuste fiscal)', val:9175121, tipo:'data' },
+      { label:'(-) Impuesto Diferido', val:-29929985, tipo:'data' },
+      { label:'Prevision Deudores Incobrables', val:28302987, tipo:'data' },
+      { label:'Provisiones Ratably', val:88589190, tipo:'data' },
+      { label:'Valores Publicos', val:6784096, tipo:'data' },
+      { label:'Activo Fiscal', val:9046724265, tipo:'subtotal' },
+      { label:'(-) Activos en el exterior', val:-595528944, tipo:'data' },
+      { label:'(-) Activos no computables (exentos)', val:-744926136, tipo:'data' },
+      { label:'Activo Gravado', val:7706269185, tipo:'subtotal' },
+      { label:'(-) Pasivo Computable', val:-7028455661, tipo:'data' },
+      { label:'Patrimonio Gravado (Base IP 2,8%)', val:677813524, tipo:'total' },
+      { label:'IP Tasa 2,8%', val:18978779, tipo:'imp' },
+    ]
+  }
+};
+function fmtM(v, dec=1) {
+  if (v === null || v === undefined) return '---';
+  return new Intl.NumberFormat('en-US', { minimumFractionDigits:dec, maximumFractionDigits:dec }).format(v);
+}
+function fmtUYU(v) {
+  if (v === null || v === undefined) return 'N/D';
+  return new Intl.NumberFormat('es-UY', { minimumFractionDigits:0, maximumFractionDigits:0 }).format(v);
+}
+function fmtDev(v) {
+  if (v === null || v === undefined || Math.abs(v) < 0.005) return '---';
+  return (v > 0 ? '+' : '') + fmtM(v);
+}
+function pct(a, b) {
+  if (!b || b === 0 || a === null || b === null) return null;
+  return ((a - b) / Math.abs(b)) * 100;
+}
+function fmtPct(v) {
+  if (v === null) return '';
+  return (v > 0 ? '+' : '') + v.toFixed(1) + '%';
+}
+function mVal(d, field, moneda) {
+  if (!d) return null;
+  if (moneda === 'USD') {
+    const v = d[field + '_usd'];
+    return v !== undefined ? v / 1e6 : null;
+  } else {
+    const v = d[field + '_uyu'];
+    return v !== undefined ? v / 1e6 : null;
+  }
+}
+function agM(d, moneda) {
+  if (!d) return null;
+  const uyu_M = d.activo_gravado_uyu / 1000;
+  return moneda === 'UYU' ? uyu_M : uyu_M / TC;
+}
+function estM(estD, field, moneda) {
+  if (!estD) return null;
+  const v = estD[field + (moneda === 'USD' ? '_usd' : '_uyu')];
+  return v !== undefined ? v / 1e6 : null;
+}
+const charts = {};
+function destroyChart(id) {
+  if (charts[id]) { charts[id].destroy(); delete charts[id]; }
+}
+function renderKPIs(cur, prior, m, ent, tipo) {
+  const grid = document.getElementById('kpi-grid');
+  grid.innerHTML = '';
+  const defs = [
+    { key:'irae', label:'IRAE', entity:'DRU', cls:'dru' },
+    { key:'ip',   label:'IP',   entity:'DRU', cls:'dru' },
+    { key:'irae', label:'IRAE', entity:'MPU', cls:'mpu' },
+    { key:'ip',   label:'IP',   entity:'MPU', cls:'mpu' },
+  ];
+  defs.forEach(d => {
+    if (ent !== 'Ambas' && ent !== d.entity) return;
+    if (tipo !== 'Ambas' && tipo !== d.key.toUpperCase()) return;
+    const e = d.entity;
+    const c = cur[e], p = prior ? prior[e] : null;
+    const impuesto = mVal(c, d.key, m);
+    const anticipo = mVal(c, 'ant_' + d.key, m);
+    const saldo    = mVal(c, 'saldo_' + d.key, m);
+    const impPrior = p ? mVal(p, d.key, m) : null;
+    const chg = pct(impuesto, impPrior);
+    const unit = m === 'USD' ? 'M USD' : 'M UYU';
+    const saldoPos = saldo !== null && saldo >= 0;
+    const chgHtml = chg !== null
+      ? '<span class="badge ' + (chg > 0 ? 'up' : chg < 0 ? 'dn' : 'neu') + '">' + fmtPct(chg) + ' vs anio ant.</span>'
+      : '';
+    grid.insertAdjacentHTML('beforeend',
+      '<div class="card ' + d.cls + '">' +
+      '<div class="card-header"><div class="card-label">' + d.label + ' - ' + e + '</div>' +
+      '<span class="entity-tag ' + d.cls + '">' + e + '</span></div>' +
+      '<div class="card-amount">' + fmtM(impuesto) + '</div>' +
+      '<div class="card-unit">' + unit + ' ' + chgHtml + '</div>' +
+      '<div class="card-row"><span>Anticipos</span><span class="val">(' + fmtM(Math.abs(anticipo)) + ')</span></div>' +
+      '<div class="card-row"><span>Saldo ' + (saldoPos ? 'a pagar' : '(credito)') + '</span>' +
+      '<span class="val" style="color:' + (saldoPos?'#C0392B':'#27AE60') + '">' + fmtM(saldo) + '</span></div></div>');
+  });
+}
+function renderEvolucion(m, tipo) {
+  destroyChart('evol');
+  const years = ['FY2024','FY2025'];
+  function series(entity, key, color, dash) {
+    return {
+      label: key.toUpperCase() + ' - ' + entity,
+      data: years.map(y => mVal(DB[y][entity], key, m)),
+      borderColor: color, backgroundColor: color + '22',
+      borderWidth: 2.5, borderDash: dash || [],
+      pointBackgroundColor: color, pointRadius: 5, tension: 0.3, fill: false,
+    };
+  }
+  const datasets = [];
+  if (tipo !== 'IP')   datasets.push(series('DRU','irae','#FFE600'));
+  if (tipo !== 'IRAE') datasets.push(series('DRU','ip','#B8A000',[4,3]));
+  if (tipo !== 'IP')   datasets.push(series('MPU','irae','#009EE3'));
+  if (tipo !== 'IRAE') datasets.push(series('MPU','ip','#0073A8',[4,3]));
+  const ctx = document.getElementById('chart-evol').getContext('2d');
+  charts.evol = new Chart(ctx, {
+    type:'line', data:{ labels:years, datasets },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{position:'top',labels:{boxWidth:10,font:{size:11}}},
+        tooltip:{callbacks:{label:c=>c.dataset.label + ': ' + fmtM(c.raw) + ' ' + (m==='USD'?'M USD':'M UYU')}} },
+      scales:{
+        y:{grid:{color:'#F0F0F0'},ticks:{font:{size:10},callback:v=>fmtM(v)}},
+        x:{grid:{display:false},ticks:{font:{size:11}}}
+      }
+    }
+  });
+}
+function renderComposicion(cur, m, tipo, ent) {
+  destroyChart('comp');
+  const entities = ent === 'Ambas' ? ['DRU','MPU'] : [ent];
+  const labels=[], dataIRAE=[], dataIP=[], bgIRAE=[], bgIP=[];
+  entities.forEach(e => {
+    const d = cur[e]; if (!d) return;
+    labels.push(e);
+    dataIRAE.push(tipo !== 'IP' ? mVal(d,'irae',m) : 0);
+    dataIP.push(tipo !== 'IRAE' ? mVal(d,'ip',m) : 0);
+    bgIRAE.push(e==='DRU'?'#FFE600':'#009EE3');
+    bgIP.push(e==='DRU'?'#B8A000':'#0073A8');
+  });
+  const datasets = [];
+  if (tipo !== 'IP')   datasets.push({ label:'IRAE', data:dataIRAE, backgroundColor:bgIRAE, borderRadius:4 });
+  if (tipo !== 'IRAE') datasets.push({ label:'IP',   data:dataIP,   backgroundColor:bgIP,   borderRadius:4 });
+  const ctx = document.getElementById('chart-comp').getContext('2d');
+  charts.comp = new Chart(ctx, {
+    type:'bar', data:{labels, datasets},
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{position:'top',labels:{boxWidth:10,font:{size:11}}},
+        tooltip:{callbacks:{label:c=>c.dataset.label + ': ' + fmtM(c.raw) + ' ' + (m==='USD'?'M USD':'M UYU')}} },
+      scales:{x:{stacked:true,grid:{display:false}},y:{stacked:true,grid:{color:'#F0F0F0'},ticks:{font:{size:10},callback:v=>fmtM(v)}}}
+    }
+  });
+}
+function renderAnticipos(cur, m, tipo, ent) {
+  destroyChart('ant');
+  const entities = ent === 'Ambas' ? ['DRU','MPU'] : [ent];
+  const labels=[], dataImp=[], dataAnt=[], bgImp=[], bgAnt=[];
+  entities.forEach(e => {
+    const d = cur[e]; if (!d) return;
+    if (tipo !== 'IP') {
+      labels.push('IRAE '+e); dataImp.push(mVal(d,'irae',m)); dataAnt.push(Math.abs(mVal(d,'ant_irae',m)));
+      bgImp.push(e==='DRU'?'#FFE600':'#009EE3'); bgAnt.push(e==='DRU'?'#FFE60080':'#009EE380');
+    }
+    if (tipo !== 'IRAE') {
+      labels.push('IP '+e); dataImp.push(mVal(d,'ip',m)); dataAnt.push(Math.abs(mVal(d,'ant_ip',m)));
+      bgImp.push(e==='DRU'?'#B8A000':'#0073A8'); bgAnt.push(e==='DRU'?'#B8A00080':'#0073A880');
+    }
+  });
+  const ctx = document.getElementById('chart-ant').getContext('2d');
+  charts.ant = new Chart(ctx, {
+    type:'bar', data:{labels, datasets:[
+      {label:'Impuesto DJ',data:dataImp,backgroundColor:bgImp,borderRadius:4},
+      {label:'Anticipos',data:dataAnt,backgroundColor:bgAnt,borderRadius:4},
+    ]},
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{position:'top',labels:{boxWidth:10,font:{size:11}}},
+        tooltip:{callbacks:{label:c=>c.dataset.label + ': ' + fmtM(c.raw) + ' ' + (m==='USD'?'M USD':'M UYU')}}},
+      scales:{x:{grid:{display:false},ticks:{font:{size:10}}},y:{grid:{color:'#F0F0F0'},ticks:{font:{size:10},callback:v=>fmtM(v)}}}
+    }
+  });
+}
+function renderDJProvi(m) {
+  destroyChart('djp');
+  const factor = m === 'USD' ? 1 : TC;
+  const labels = STATIC.djprovi.map(r => r.label);
+  const dataDJ = STATIC.djprovi.map(r => r.dj_usd * factor);
+  const dataPV = STATIC.djprovi.map(r => r.provi_usd * factor);
+  const bgDJ = ['#FFE600CC','#B8A000CC','#009EE3CC','#0073A8CC'];
+  const bgPV = ['#FFE60055','#B8A00055','#009EE355','#0073A855'];
+  const ctx = document.getElementById('chart-djp').getContext('2d');
+  charts.djp = new Chart(ctx, {
+    type:'bar', data:{labels, datasets:[
+      {label:'DJ Anual',data:dataDJ,backgroundColor:bgDJ,borderRadius:4},
+      {label:'Est. Q4',data:dataPV,backgroundColor:bgPV,borderRadius:4},
+    ]},
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{position:'top',labels:{boxWidth:10,font:{size:11}}},
+        tooltip:{callbacks:{label:c=>c.dataset.label + ': ' + fmtM(c.raw) + ' ' + (m==='USD'?'M USD':'M UYU')}}},
+      scales:{x:{grid:{display:false},ticks:{font:{size:10}}},y:{grid:{color:'#F0F0F0'},ticks:{font:{size:10},callback:v=>fmtM(v)}}}
+    }
+  });
+}
+function renderIngresos(m) {
+  destroyChart('ing');
+  const years = ['FY2024','FY2025'];
+  const dataIG = years.map(y => { const d = DB[y]['DRU']; return m === 'USD' ? d.ig_usd : d.ig_usd * TC; });
+  const dataRNG = years.map(y => { const d = DB[y]['DRU']; return m === 'USD' ? d.rng_usd : d.rng_usd * TC; });
+  const ctx = document.getElementById('chart-ing').getContext('2d');
+  charts.ing = new Chart(ctx, {
+    type:'bar', data:{labels:years, datasets:[
+      {label:'Ingresos Gravados',data:dataIG,backgroundColor:'#FFE600',borderRadius:4},
+      {label:'Rentas No Gravadas',data:dataRNG,backgroundColor:'#B8A000',borderRadius:4},
+    ]},
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{position:'top',labels:{boxWidth:10,font:{size:11}}},
+        tooltip:{callbacks:{label:c=>c.dataset.label + ': ' + fmtM(c.raw) + ' ' + (m==='USD'?'M USD':'M UYU')}}},
+      scales:{x:{stacked:true,grid:{display:false},ticks:{font:{size:10}}},y:{stacked:true,grid:{color:'#F0F0F0'},ticks:{font:{size:10},callback:v=>fmtM(v)}}}
+    }
+  });
+}
+function renderPatrimonioDRU() {
+  destroyChart('patdru');
+  const labels=['Efectivo','Creditos ventas','Creditos relacionadas','Otros activos','PP&E','Intangibles'];
+  const data=[2682.7,189.3,2768.5,157.1,176.1,652.9];
+  const colors=['#FFE600','#F5D800','#ECC900','#E2B900','#D9A900','#CF9900'];
+  const ctx = document.getElementById('chart-patdru').getContext('2d');
+  charts.patdru = new Chart(ctx,{
+    type:'doughnut', data:{labels,datasets:[{data,backgroundColor:colors,borderWidth:2,borderColor:'#fff'}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{position:'right',labels:{boxWidth:10,font:{size:10}}},
+        tooltip:{callbacks:{label:c=>c.label + ': ' + fmtM(c.raw) + ' M UYU (' + (c.raw/6626.6*100).toFixed(1) + '%)'}}}}
+  });
+}
+function renderPatrimonioMPU(m) {
+  destroyChart('patmpu');
+  const raw=[498.5,8047.6,1435.9,7.1,11.5,20.0,7.4];
+  const labels=['Efectivo','Deudores com.','Inversiones fin.','Otras ctas cobrar','PP&E','Intangibles','Otros'];
+  const data = m === 'UYU' ? raw : raw.map(v => v/TC);
+  const colors=['#009EE3','#0090D0','#0082BC','#0073A8','#006594','#005780','#00496C'];
+  const ctx = document.getElementById('chart-patmpu').getContext('2d');
+  charts.patmpu = new Chart(ctx,{
+    type:'doughnut', data:{labels,datasets:[{data,backgroundColor:colors,borderWidth:2,borderColor:'#fff'}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{position:'right',labels:{boxWidth:10,font:{size:10}}},
+        tooltip:{callbacks:{label:c=>c.label + ': ' + fmtM(c.raw) + ' ' + (m==='USD'?'M USD':'M UYU')}}}}
+  });
+}
+function renderTabla(cur, prior, m, ent, tipo) {
+  const t = document.getElementById('tabla-consol');
+  const ents = ent === 'Ambas' ? ['DRU','MPU'] : [ent];
+  let thead = '<thead><tr><th style="text-align:left">Concepto</th>';
+  ents.forEach(e => { thead += '<th>' + e + ' Actual</th><th>' + e + ' Ant.</th><th class="pct">' + e + ' Var %</th>'; });
+  thead += '</tr></thead>';
+  function row(label, key, fmt, isGroup) {
+    let html = '<tr class="' + (isGroup?'group-header':'') + '"><td>' + label + '</td>';
+    ents.forEach(e => {
+      const c = cur[e]; const p = prior ? prior[e] : null;
+      const cv = c ? (fmt==='ag' ? agM(c,m) : mVal(c,key,m)) : null;
+      const pv = p ? (fmt==='ag' ? agM(p,m) : mVal(p,key,m)) : null;
+      const chg = pct(cv, pv);
+      const negClass = cv!==null&&cv<0?'class="neg"':'';
+      html += '<td ' + negClass + '>' + (cv!==null?fmtM(cv):'---') + '</td>';
+      html += '<td style="color:var(--text2)">' + (pv!==null?fmtM(pv):'---') + '</td>';
+      html += '<td class="' + (chg!==null&&chg>0?'up-val':chg!==null&&chg<0?'dn-val':'') + ' pct">' + (chg!==null?fmtPct(chg):'') + '</td>';
+    });
+    return html + '</tr>';
+  }
+  let tbody = '<tbody>';
+  if (tipo !== 'IP') {
+    tbody += row('IRAE', null, null, true);
+    tbody += row('Impuesto IRAE (25%)', 'irae', 'm');
+    tbody += row('Anticipos IRAE', 'ant_irae', 'm');
+    tbody += row('Saldo IRAE', 'saldo_irae', 'm');
+  }
+  if (tipo !== 'IRAE') {
+    tbody += row('IP', null, null, true);
+    tbody += row('Impuesto al Patrimonio', 'ip', 'm');
+    tbody += row('Anticipos IP', 'ant_ip', 'm');
+    tbody += row('Saldo IP', 'saldo_ip', 'm');
+  }
+  tbody += row('ACTIVO GRAVADO (Base IP)', 'ag', 'ag', true);
+  tbody += '</tbody>';
+  t.innerHTML = thead + tbody;
+}
+function buildCompRow(entity, taxLabel, valA, valB, cls) {
+  const diff = (valA !== null && valB !== null) ? valA - valB : null;
+  const diffPct = pct(valA, valB);
+  const isDiffPos = diff !== null && diff > 0.005;
+  const isDiffNeg = diff !== null && diff < -0.005;
+  return '<tr class="' + cls + '">' +
+    '<td><span class="entity-tag ' + entity.toLowerCase() + '" style="margin-right:4px">' + entity + '</span>' + taxLabel + '</td>' +
+    '<td>' + (valA !== null ? fmtM(valA) : '---') + '</td>' +
+    '<td>' + (valB !== null ? fmtM(valB) : '---') + '</td>' +
+    '<td class="' + (isDiffPos?'diff-pos':isDiffNeg?'diff-neg':'diff-neu') + '">' + (diff!==null?(isDiffPos?'+':'')+fmtM(diff):'---') + '</td>' +
+    '<td>' + (diffPct !== null ? '<span class="comp-badge ' + (diffPct>0?'up':'dn') + '">' + fmtPct(diffPct) + '</span>' : '') + '</td>' +
+    '</tr>';
+}
+function renderComparacion(tableId, unitId, labelA, labelB, dataA_dru, dataA_mpu, dataB_dru, dataB_mpu, m) {
+  const unit = m === 'USD' ? 'M USD' : 'M UYU';
+  document.getElementById(unitId).textContent = unit;
+  const t = document.getElementById(tableId);
+  const hdr = '<thead><tr><th style="text-align:left">Impuesto - Entidad</th><th>' + labelA + '</th><th>' + labelB + '</th><th>Delta</th><th>Delta%</th></tr></thead>';
+  function getV(d, key) {
+    if (!d) return null;
+    if (m === 'USD') return d[key + '_usd'] !== undefined ? d[key + '_usd'] / 1e6 : null;
+    return d[key + '_uyu'] !== undefined ? d[key + '_uyu'] / 1e6 : null;
+  }
+  let rows = '';
+  rows += buildCompRow('DRU','IRAE', getV(dataA_dru,'irae'), getV(dataB_dru,'irae'), 'ct-dru');
+  rows += buildCompRow('DRU','IP',   getV(dataA_dru,'ip'),   getV(dataB_dru,'ip'),   'ct-dru');
+  rows += buildCompRow('MPU','IRAE', getV(dataA_mpu,'irae'), getV(dataB_mpu,'irae'), 'ct-mpu');
+  rows += buildCompRow('MPU','IP',   getV(dataA_mpu,'ip'),   getV(dataB_mpu,'ip'),   'ct-mpu');
+  const totA_irae = (getV(dataA_dru,'irae')||0) + (getV(dataA_mpu,'irae')||0);
+  const totB_irae = (getV(dataB_dru,'irae')||0) + (getV(dataB_mpu,'irae')||0);
+  const totA_ip   = (getV(dataA_dru,'ip')||0)   + (getV(dataA_mpu,'ip')||0);
+  const totB_ip   = (getV(dataB_dru,'ip')||0)   + (getV(dataB_mpu,'ip')||0);
+  const totA = totA_irae + totA_ip;
+  const totB = totB_irae + totB_ip;
+  const totDiff = totA - totB;
+  const totPct = pct(totA, totB);
+  rows += '<tr class="ct-total"><td>TOTAL IRAE + IP</td>' +
+    '<td>' + fmtM(totA) + '</td><td>' + fmtM(totB) + '</td>' +
+    '<td class="' + (totDiff>0.005?'diff-pos':totDiff<-0.005?'diff-neg':'diff-neu') + '">' + (totDiff>0.005?'+':'') + fmtM(totDiff) + '</td>' +
+    '<td>' + (totPct!==null?'<span class="comp-badge ' + (totPct>0?'up':'dn') + '">' + fmtPct(totPct) + '</span>':'') + '</td></tr>';
+  t.innerHTML = hdr + '<tbody>' + rows + '</tbody>';
+}
+function renderAllComparaciones(m) {
+  renderComparacion('comp-1','comp1-unit','DJ FY25','DJ FY24',
+    DB.FY2025.DRU, DB.FY2025.MPU, DB.FY2024.DRU, DB.FY2024.MPU, m);
+  renderComparacion('comp-2','comp2-unit','DJ FY25','Est. Q4',
+    DB.FY2025.DRU, DB.FY2025.MPU, EST.Q4.DRU, EST.Q4.MPU, m);
+  renderComparacion('comp-3','comp3-unit','Est. Q3','Est. Q2',
+    EST.Q3.DRU, EST.Q3.MPU, EST.Q2.DRU, EST.Q2.MPU, m);
+  renderComparacion('comp-4','comp4-unit','Est. Q4','Est. Q3',
+    EST.Q4.DRU, EST.Q4.MPU, EST.Q3.DRU, EST.Q3.MPU, m);
+}
+function renderStaticTables(m) {
+  const factorUYU = m === 'UYU' ? 1 : (1 / TC);
+  const factorUSD = m === 'USD' ? 1 : TC;
+  const unit = m === 'USD' ? 'M USD' : 'M UYU';
+  document.getElementById('th-ag-dru').textContent = unit;
+  document.getElementById('th-ag-mpu').textContent = unit;
+  document.getElementById('th-aj-dru').textContent = 'DRU (' + unit + ')';
+  document.getElementById('th-aj-mpu').textContent = 'MPU (' + unit + ')';
+  document.getElementById('th-det-dru').textContent = unit;
+  document.getElementById('th-det-mpu').textContent = unit;
+  function fillAG(tbId, data) {
+    const tb = document.getElementById(tbId); tb.innerHTML='';
+    data.forEach(([label, val, isSub, isNeg]) => {
+      const disp = isSub ? '<strong>' + label + '</strong>' : label;
+      const v = val !== null ? fmtM(val * factorUYU) : '---';
+      const cls = isSub ? 'class="st-total"' : isNeg ? 'class="st-sub"' : '';
+      const vCls = isNeg ? 'neg-val' : '';
+      tb.insertAdjacentHTML('beforeend',
+        '<tr ' + cls + '><td>' + disp + '</td><td class="' + vCls + '">' + (isNeg?'('+v+')':v) + '</td></tr>');
+    });
+  }
+  fillAG('tbody-ag-dru', STATIC.ag_dru);
+  fillAG('tbody-ag-mpu', STATIC.ag_mpu);
+  const tbAj = document.getElementById('tbody-ajustes'); tbAj.innerHTML='';
+  STATIC.ajustes_irae.forEach(([label, dru, mpu]) => {
+    const isTotal = label === 'RESULTADO FISCAL' || label === 'IRAE 25%';
+    const vd = dru * factorUSD; const vm = mpu * factorUSD;
+    const cls = isTotal ? 'class="st-total"' : '';
+    tbAj.insertAdjacentHTML('beforeend',
+      '<tr ' + cls + '><td>' + (isTotal?'<strong>'+label+'</strong>':label) + '</td>' +
+      '<td class="' + (vd<0?'neg-val':'') + '">' + fmtM(vd) + '</td>' +
+      '<td class="' + (vm<0?'neg-val':'') + '">' + fmtM(vm) + '</td></tr>');
+  });
+  function fillDet(tbId, data, isDRU) {
+    const tb = document.getElementById(tbId); tb.innerHTML='';
+    data.forEach(([label, val, tipo]) => {
+      if (tipo === 'S') {
+        tb.insertAdjacentHTML('beforeend',
+          '<tr style="background:#1A1A1A"><td colspan="2" style="color:#fff;font-weight:700;font-size:10px;text-transform:uppercase;letter-spacing:.5px;padding:6px 10px">' + label + '</td></tr>');
+        return;
+      }
+      const v = val !== null ? fmtM(val * factorUYU) : '---';
+      const isT = tipo==='T', isIP = tipo==='IP', isP = tipo==='P';
+      let rowCls='', vCls='';
+      if (isT) rowCls='st-total';
+      if (isIP) rowCls='st-imp ' + (isDRU?'dru':'mpu');
+      if (isP)  vCls='neg-val';
+      tb.insertAdjacentHTML('beforeend',
+        '<tr class="' + rowCls + '"><td>' + (isT||isIP?'<strong>'+label+'</strong>':label) + '</td>' +
+        '<td class="' + vCls + '">' + (isP?'('+v+')':v) + '</td></tr>');
+    });
+  }
+  fillDet('tbody-det-dru', STATIC.det_dru, true);
+  fillDet('tbody-det-mpu', STATIC.det_mpu, false);
+}
+function renderLiqIRAE() {
+  const periodVal = document.getElementById('liq-irae-period').value;
+  const entity    = document.getElementById('liq-irae-entity').value;
+  const moneda    = document.getElementById('liq-irae-moneda').value;
+  const parts     = periodVal.split('_');
+  const fy        = parts[1];
+  const rows      = LIQ_IRAE_DATA[entity][fy];
+  const isDRU     = entity === 'DRU';
+  const badgeCls  = isDRU ? 'liq-badge-dru' : 'liq-badge-mpu';
+  const t = document.getElementById('tabla-liq-irae');
+  const unit = moneda === 'UYU' ? 'UYU' : 'USD';
+  let html = '<thead><tr><th style="text-align:left"><span class="' + badgeCls + '">' + entity + '</span> Concepto / Ajuste</th><th>Monto Neto (' + unit + ')</th></tr></thead><tbody>';
+  rows.forEach(row => {
+    if (row.val === null) {
+      html += '<tr><td style="color:#999;font-style:italic;font-size:11px">' + row.label + '</td><td class="liq-na">---</td></tr>';
+      return;
+    }
+    const isNeg = row.val < 0;
+    let rowCls = '', valCls = isNeg ? 'liq-neg' : (row.val > 0 ? 'liq-pos' : '');
+    if (row.tipo === 'imp') {
+      rowCls = isDRU ? 'liq-imp-dru' : 'liq-imp-mpu';
+      valCls = '';
+    } else if (row.tipo === 'total') {
+      rowCls = 'liq-total';
+    } else if (row.tipo === 'subtotal') {
+      rowCls = 'liq-subtotal';
+      valCls = '';
+    }
+    const displayVal = moneda === 'USD'
+      ? fmtM(row.val / TC / 1e6, 3) + ' M'
+      : fmtUYU(row.val);
+    html += '<tr class="' + rowCls + '"><td>' + (row.tipo === 'imp' || row.tipo === 'total' || row.tipo === 'subtotal' ? '<strong>'+row.label+'</strong>' : row.label) + '</td><td class="' + valCls + '">' + displayVal + '</td></tr>';
+  });
+  html += '</tbody>';
+  t.innerHTML = html;
+}
+function renderLiqIP() {
+  const periodVal = document.getElementById('liq-ip-period').value;
+  const entity    = document.getElementById('liq-ip-entity').value;
+  const moneda    = document.getElementById('liq-ip-moneda').value;
+  const parts     = periodVal.split('_');
+  const fy        = parts[1];
+  const rows      = LIQ_IP_DATA[entity][fy];
+  const isDRU     = entity === 'DRU';
+  const badgeCls  = isDRU ? 'liq-badge-dru' : 'liq-badge-mpu';
+  const t = document.getElementById('tabla-liq-ip');
+  const unit = moneda === 'UYU' ? 'UYU' : 'USD';
+  let html = '<thead><tr><th style="text-align:left"><span class="' + badgeCls + '">' + entity + '</span> Rubro</th><th>Monto Neto (' + unit + ')</th></tr></thead><tbody>';
+  rows.forEach(row => {
+    const isNeg = row.val < 0;
+    let rowCls = '', valCls = isNeg ? 'liq-neg' : '';
+    if (row.tipo === 'imp') {
+      rowCls = isDRU ? 'liq-imp-dru' : 'liq-imp-mpu';
+      valCls = '';
+    } else if (row.tipo === 'total') {
+      rowCls = 'liq-total'; valCls = '';
+    } else if (row.tipo === 'subtotal') {
+      rowCls = 'liq-subtotal'; valCls = '';
+    }
+    const displayVal = moneda === 'USD'
+      ? fmtM(row.val / TC / 1e6, 3) + ' M'
+      : fmtUYU(row.val);
+    html += '<tr class="' + rowCls + '"><td>' + (row.tipo === 'imp' || row.tipo === 'total' || row.tipo === 'subtotal' ? '<strong>'+row.label+'</strong>' : row.label) + '</td><td class="' + valCls + '">' + displayVal + '</td></tr>';
+  });
+  html += '</tbody>';
+  t.innerHTML = html;
+}
+let currentTipo = 'DJ';
+function setTipoFromSelect() {
+  const v = document.getElementById('sel-vista').value;
+  setTipo(v);
+}
+function setTipo(tipo) {
+  currentTipo = tipo;
+  const isDJ = tipo === 'DJ';
+  document.getElementById('sel-vista').value = tipo;
+  document.getElementById('comp-dj-section').style.display = isDJ ? '' : 'none';
+  document.getElementById('comp-est-section').style.display = isDJ ? 'none' : '';
+  const selP = document.getElementById('sel-period');
+  selP.innerHTML = isDJ
+    ? '<option value="FY2025" selected>FY 2025 (DJ Anual)</option><option value="FY2024">FY 2024 (DJ Anual)</option>'
+    : '<option value="Q4" selected>Q4 - 31.12.25</option><option value="Q3">Q3 - 31.08.25</option><option value="Q2">Q2 - 31.05.25</option>';
+  applyFilters();
+}
+function renderEstKPIs(period, entity, m) {
+  const grid = document.getElementById('kpi-grid');
+  grid.innerHTML = '';
+  const periods = ['Q2','Q3','Q4'];
+  const curIdx  = periods.indexOf(period);
+  const prevQ   = curIdx > 0 ? periods[curIdx-1] : null;
+  function makeCard(label, entityKey, cls, field) {
+    const d    = EST[period][entityKey];
+    const prev = prevQ ? EST[prevQ][entityKey] : null;
+    const val  = d ? (m==='USD' ? d[field+'_usd'] : d[field+'_uyu']) : null;
+    const pval = prev ? (m==='USD' ? prev[field+'_usd'] : prev[field+'_uyu']) : null;
+    const unit = m==='USD' ? 'M USD' : 'M UYU';
+    const dispV = val !== null ? '$' + fmtM(val/1e6) + 'M' : '---';
+    const diff  = (val!==null && pval!==null) ? (val-pval)/pval*100 : null;
+    const diffStr = diff !== null ? (diff>0?'+':'')+diff.toFixed(1)+'% vs '+prevQ : 'acumulado al cierre';
+    const diffCls = diff===null ? '' : diff>0 ? 'color:#856404' : 'color:#27AE60';
+    grid.insertAdjacentHTML('beforeend',
+      '<div class="card ' + cls + '">' +
+      '<div class="card-header"><span class="card-label">' + label + '</span><span class="entity-tag ' + cls + '">' + entityKey + '</span></div>' +
+      '<div class="card-amount">' + dispV + '</div>' +
+      '<div class="card-unit">' + unit + ' - ' + period + '</div>' +
+      '<div class="card-row"><span>vs ' + (prevQ||'---') + '</span><span class="val" style="' + diffCls + '">' + diffStr + '</span></div></div>');
+  }
+  if (entity==='Ambas' || entity==='DRU') {
+    makeCard('IRAE Estimado','DRU','dru','irae');
+    makeCard('IP Estimado','DRU','dru','ip');
+  }
+  if (entity==='Ambas' || entity==='MPU') {
+    makeCard('IRAE Estimado','MPU','mpu','irae');
+    makeCard('IP Estimado','MPU','mpu','ip');
+  }
+  if (entity==='Ambas') {
+    const dQ = EST[period]; const pQ = prevQ ? EST[prevQ] : null;
+    const tot = m==='USD'
+      ? (dQ.DRU.irae_usd+dQ.DRU.ip_usd+dQ.MPU.irae_usd+dQ.MPU.ip_usd)/1e6
+      : (dQ.DRU.irae_uyu+dQ.DRU.ip_uyu+dQ.MPU.irae_uyu+dQ.MPU.ip_uyu)/1e6;
+    const ptot = pQ ? (m==='USD'
+      ? (pQ.DRU.irae_usd+pQ.DRU.ip_usd+pQ.MPU.irae_usd+pQ.MPU.ip_usd)/1e6
+      : (pQ.DRU.irae_uyu+pQ.DRU.ip_uyu+pQ.MPU.irae_uyu+pQ.MPU.ip_uyu)/1e6) : null;
+    const d2 = ptot ? ((tot-ptot)/Math.abs(ptot)*100) : null;
+    grid.insertAdjacentHTML('beforeend',
+      '<div class="card" style="border-left-color:#555">' +
+      '<div class="card-header"><span class="card-label">TOTAL IRAE + IP</span></div>' +
+      '<div class="card-amount">$' + fmtM(tot) + 'M</div>' +
+      '<div class="card-unit">' + (m==='USD'?'M USD':'M UYU') + ' - Estimacion ' + period + '</div>' +
+      '<div class="card-row"><span>vs ' + (prevQ||'---') + '</span>' +
+      '<span class="val" style="' + (d2===null?'':d2>0?'color:#856404':'color:#27AE60') + '">' + (d2!==null?(d2>0?'+':'')+d2.toFixed(1)+'%':'') + '</span></div></div>');
+  }
+}
+function applyFilters() {
+  const periodo = document.getElementById('sel-period').value;
+  const ent     = document.getElementById('sel-entity').value;
+  const m       = document.getElementById('sel-moneda').value;
+  const tipo    = document.getElementById('sel-tipo') ? document.getElementById('sel-tipo').value : 'Ambas';
+  const kpiTitle = document.getElementById('kpi-section-title');
+  if (kpiTitle) kpiTitle.textContent = currentTipo === 'EST' ? 'Estimaciones Trimestrales' : 'Resumen Ejecutivo';
+  if (currentTipo === 'EST') {
+    renderEstKPIs(periodo, ent, m);
+    renderAllComparaciones(m);
+    return;
+  }
+  const periods = ['FY2024','FY2025'];
+  const idx = periods.indexOf(periodo);
+  const cur = DB[periodo];
+  const prior = idx > 0 ? DB[periods[idx-1]] : null;
+  renderKPIs(cur, prior, m, ent, tipo);
+  renderEvolucion(m, tipo);
+  renderComposicion(cur, m, tipo, ent);
+  renderAnticipos(cur, m, tipo, ent);
+  renderDJProvi(m);
+  renderIngresos(m);
+  renderPatrimonioDRU();
+  renderPatrimonioMPU(m);
+  renderTabla(cur, prior, m, ent, tipo);
+  renderAllComparaciones(m);
+  renderStaticTables(m);
+}
+applyFilters();
+renderLiqIRAE();
+renderLiqIP();
+</script>
+</body>
+</html>
